@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pathway to Power — Piezoelectric Circuit Simulation</title>
+  <meta name="description"
+    content="Interactive simulation of a piezoelectric footstep energy-harvesting circuit with an Arduino Uno, bridge rectifier, filter capacitor, and 16x2 LCD readout." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+
+  <div class="sim-wrap">
+
+    <header class="site-header">
+      <div class="brand">
+        <div class="brand-icon">&#9889;</div>
+        <div>
+          <h1>PATHWAY TO <span>POWER</span></h1>
+          <div class="subtitle">VIT Chennai &nbsp;|&nbsp; Smart Pavement Piezoelectric Tiles &nbsp;|&nbsp; BAXXX191 MDP
+            Project</div>
+        </div>
+      </div>
+      <div class="status-pill"><span class="status-dot"></span> SIMULATION ONLINE</div>
+    </header>
+
+    <div class="top-row">
+
+      <div class="panel">
+        <div class="panel-title">Piezoelectric Tile — Step Input</div>
+        <button class="tile-btn" id="tileBtn" onmousedown="stepOn()" onmouseup="stepOff()" onmouseleave="stepOff()"
+          ontouchstart="stepOn()" ontouchend="stepOff()">
+          <span style="font-size:22px;letter-spacing:4px">&#9608;&#9608;&#9608;&#9608;&#9608;</span>
+          <span class="tile-label">PRESS &amp; HOLD to simulate a footstep</span>
+        </button>
+
+        <div class="slider-row">
+          <label>Pressure</label>
+          <input type="range" min="1" max="5" value="3" step="1" id="pressureSlider"
+            oninput="updatePressure(this.value)" />
+          <span class="slider-val" id="pressureVal">Medium</span>
+        </div>
+
+        <div class="field-label">Sensors in series</div>
+        <div class="sensor-count">
+          <button class="sc-btn" id="s1" onclick="setSensors(1)">1x Piezo</button>
+          <button class="sc-btn sel" id="s2" onclick="setSensors(2)">2x Piezo</button>
+          <button class="sc-btn" id="s3" onclick="setSensors(3)">3x Piezo</button>
+        </div>
+
+        <div class="piezo-row" id="piezoRow">
+          <div class="piezo" id="p0">P1</div>
+          <div class="piezo" id="p1">P2</div>
+        </div>
+
+        <canvas class="waveform-canvas" id="waveCanvas" height="60"></canvas>
+        <div class="wave-label">&#11835; AC output waveform from piezo sensor</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Bridge Rectifier + Filter Capacitor</div>
+        <div class="rectifier">
+          <div class="diode" id="d1">D1 &mdash; 1N4007</div>
+          <div class="diode" id="d2">D2 &mdash; 1N4007</div>
+          <div class="diode" id="d3">D3 &mdash; 1N4007</div>
+          <div class="diode" id="d4">D4 &mdash; 1N4007</div>
+        </div>
+
+        <div class="field-note">Filter Capacitor &mdash; 470&micro;F Electrolytic</div>
+        <div class="capacitor-bar">
+          <div class="cap-fill" id="capFill"></div>
+        </div>
+        <div class="cap-label">
+          Charge: <span id="capCharge">0</span>%
+          &nbsp;|&nbsp;
+          V<sub>dc</sub>: <span id="vdc">0.00</span> V
+        </div>
+
+        <div class="field-label">10k&Omega; Voltage Divider &rarr; Arduino A0</div>
+        <div class="vdiv-bar-outer">
+          <div class="vdiv-bar-inner" id="vDivBar"></div>
+        </div>
+        <div class="field-note" style="font-size:9px;margin-top:4px;">
+          Scaled voltage stays within 0&ndash;5V Arduino safe range
+        </div>
+
+        <div class="circuit-flow">
+          <span class="flow-node" style="background:#2d1a00;color:#f0c040;border:1px solid #f0c040;">Piezo AC</span>
+          <span class="flow-arrow" id="fa1">&rarr;</span>
+          <span class="flow-node" style="background:#0d2f1a;color:#3fb950;border:1px solid #3fb950;">Rectifier</span>
+          <span class="flow-arrow" id="fa2">&rarr;</span>
+          <span class="flow-node" style="background:#0d1f3f;color:#58a6ff;border:1px solid #58a6ff;">Capacitor</span>
+          <span class="flow-arrow" id="fa3">&rarr;</span>
+          <span class="flow-node" style="background:#1a1a2e;color:#a371f7;border:1px solid #a371f7;">Arduino</span>
+          <span class="flow-arrow" id="fa4">&rarr;</span>
+          <span class="flow-node" style="background:#2d1500;color:#f0a040;border:1px solid #f0a040;">LCD+LED</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="top-row">
+
+      <div class="panel">
+        <div class="panel-title">Arduino Uno (ATmega328P)</div>
+        <div class="arduino-wrap">
+          <div class="arduino-label">&#9632; Arduino Uno Rev3 &mdash; Active</div>
+
+          <div class="pin-section-label">Digital Pins (LCD connections)</div>
+          <div class="pin-row">
+            <div class="pin active-pin" title="LCD RS">D2</div>
+            <div class="pin active-pin" title="LCD EN">D3</div>
+            <div class="pin active-pin" title="LCD D4">D4</div>
+            <div class="pin active-pin" title="LCD D5">D5</div>
+            <div class="pin active-pin" title="LCD D6">D6</div>
+            <div class="pin active-pin" title="LCD D7">D7</div>
+            <div class="pin active-pin" title="LED out">D8</div>
+            <div class="pin">D9</div>
+            <div class="pin">D10</div>
+            <div class="pin">D11</div>
+            <div class="pin">D12</div>
+            <div class="pin">D13</div>
+          </div>
+
+          <div class="pin-section-label">Analog Pins</div>
+          <div class="pin-row">
+            <div class="pin adc-pin" title="Piezo Input A0">A0</div>
+            <div class="pin">A1</div>
+            <div class="pin">A2</div>
+            <div class="pin">A3</div>
+            <div class="pin">A4</div>
+            <div class="pin">A5</div>
+          </div>
+
+          <div class="adc-val">
+            ADC[A0]: <span id="adcDisplay">0000</span> / 1023
+          </div>
+          <div class="formula-line">
+            V = <span id="adcVal2">0000</span> &times; (5.0 / 1023) = <span id="calcDisplay">0.000</span> V
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">16x2 LCD Output + LED Load</div>
+        <div class="lcd-outer">
+          <div class="lcd-dot"></div>
+          <div class="lcd-screen" id="lcdLine1">Pathway to Power</div>
+          <div class="lcd-screen" id="lcdLine2">Voltage: 0.00 V </div>
+        </div>
+
+        <div class="led-row">
+          <div class="led" id="led1"></div>
+          <div class="led" id="led2"></div>
+          <div class="led" id="led3"></div>
+          <div class="led-label">LED outputs (220&Omega; series resistors)</div>
+        </div>
+
+        <div class="field-note" style="margin-top:12px;">Stored energy level in capacitor</div>
+        <div class="energy-outer">
+          <div class="energy-inner" id="energyBar"></div>
+        </div>
+        <div class="field-note" style="font-size:9px;margin-top:4px;">
+          Energy accumulates with repeated footsteps
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-row">
+      <div class="log-box">
+        <div class="panel-title">Serial Monitor — Arduino IDE</div>
+        <div id="logContainer"></div>
+      </div>
+      <div class="stats-box">
+        <div class="panel-title">Live Statistics</div>
+        <div class="stats-grid">
+          <div class="s-card">
+            <div class="s-val" id="statV">0.00</div>
+            <div class="s-lbl">Voltage (V)</div>
+          </div>
+          <div class="s-card">
+            <div class="s-val" id="statSteps">0</div>
+            <div class="s-lbl">Steps taken</div>
+          </div>
+          <div class="s-card">
+            <div class="s-val" id="statP">0.00</div>
+            <div class="s-lbl">Power (mW)</div>
+          </div>
+          <div class="s-card">
+            <div class="s-val" id="statE">0.00</div>
+            <div class="s-lbl">Energy (mJ)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-panel">
+      <div class="panel-title">Arduino Code (LiquidCrystal Library)</div>
+      <div class="code-block">
+        <span class="cm">// Pathway to Power — Arduino Uno Code</span><br>
+        <span class="cm">// VIT Chennai | BAXXX191 MDP Project</span><br>
+        <span class="cm">// Piezoelectric Energy Harvesting System</span><br><br>
+        <span class="kw">#include</span> <span class="str">&lt;LiquidCrystal.h&gt;</span><br><br>
+        <span class="cm">// LCD pins: RS=2, EN=3, D4=4, D5=5, D6=6, D7=7</span><br>
+        <span class="fn">LiquidCrystal</span> lcd(<span class="nb">2</span>, <span class="nb">3</span>, <span
+          class="nb">4</span>, <span class="nb">5</span>, <span class="nb">6</span>, <span class="nb">7</span>);<br><br>
+        <span class="kw">const int</span> piezoPin = <span class="nb">A0</span>; <span class="cm">// Piezo output via
+          voltage divider</span><br>
+        <span class="kw">const int</span> ledPin = <span class="nb">8</span>; <span class="cm">// LED output
+          load</span><br><br>
+        <span class="kw">void</span> <span class="fn">setup</span>() {<br>
+        &nbsp;&nbsp;lcd.<span class="fn">begin</span>(<span class="nb">16</span>, <span class="nb">2</span>);<br>
+        &nbsp;&nbsp;lcd.<span class="fn">print</span>(<span class="str">"Pathway to Power"</span>);<br>
+        &nbsp;&nbsp;<span class="fn">pinMode</span>(ledPin, <span class="nb">OUTPUT</span>);<br>
+        &nbsp;&nbsp;<span class="fn">Serial</span>.<span class="fn">begin</span>(<span class="nb">9600</span>);<br>
+        }<br><br>
+        <span class="kw">void</span> <span class="fn">loop</span>() {<br>
+        &nbsp;&nbsp;<span class="kw">int</span> adcValue = <span class="fn">analogRead</span>(piezoPin);<br>
+        &nbsp;&nbsp;<span class="kw">float</span> voltage = adcValue * (<span class="nb">5.0</span> / <span
+          class="nb">1023.0</span>);<br><br>
+        &nbsp;&nbsp;lcd.<span class="fn">setCursor</span>(<span class="nb">0</span>, <span class="nb">1</span>);<br>
+        &nbsp;&nbsp;lcd.<span class="fn">print</span>(<span class="str">"Voltage: "</span>);<br>
+        &nbsp;&nbsp;lcd.<span class="fn">print</span>(voltage);<br>
+        &nbsp;&nbsp;lcd.<span class="fn">print</span>(<span class="str">" V "</span>);<br><br>
+        &nbsp;&nbsp;<span class="kw">if</span> (voltage &gt; <span class="nb">1.0</span>) <span
+          class="fn">digitalWrite</span>(ledPin, <span class="nb">HIGH</span>);<br>
+        &nbsp;&nbsp;<span class="kw">else</span> <span class="fn">digitalWrite</span>(ledPin, <span
+          class="nb">LOW</span>);<br><br>
+        &nbsp;&nbsp;<span class="fn">Serial</span>.<span class="fn">print</span>(<span class="str">"ADC: "</span>);
+        <span class="fn">Serial</span>.<span class="fn">print</span>(adcValue);<br>
+        &nbsp;&nbsp;<span class="fn">Serial</span>.<span class="fn">print</span>(<span class="str">" | Voltage:
+          "</span>); <span class="fn">Serial</span>.<span class="fn">println</span>(voltage);<br>
+        &nbsp;&nbsp;<span class="fn">delay</span>(<span class="nb">500</span>);<br>
+        }
+      </div>
+    </div>
+
+    <footer class="site-footer">
+      <span>Pathway to Power &mdash; Piezoelectric Footstep Energy Harvesting Simulator</span>
+      <span>Built for VIT Chennai MDP &mdash; BAXXX191</span>
+    </footer>
+
+  </div>
+
+  <script src="js/script.js"></script>
+</body>
+
+</html>
